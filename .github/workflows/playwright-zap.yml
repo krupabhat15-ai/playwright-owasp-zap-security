@@ -30,7 +30,7 @@ jobs:
             zap.sh -daemon -host 127.0.0.1 -port 8080 \
             -config api.disablekey=true \
             -config proxy.behindnat=true
-          sleep 15
+          sleep 20
 
       - name: Run Playwright E2E Tests Through ZAP Proxy
         env:
@@ -39,11 +39,12 @@ jobs:
 
       - name: Trigger ZAP Active Scan & Export HTML Report
         run: |
-          curl "http://127.0.0"
-          sleep 25
-          curl "http://127.0.0" > zap-playwright-report.html
+          curl -s "http://127.0.0"
+          sleep 30
+          curl -s "http://127.0.0" > zap-playwright-report.html
 
       - name: Upload ZAP HTML Report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: zap-playwright-report
