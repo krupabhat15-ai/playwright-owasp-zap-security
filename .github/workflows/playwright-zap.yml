@@ -30,18 +30,26 @@ jobs:
             zap.sh -daemon -host 127.0.0.1 -port 8080 \
             -config api.disablekey=true \
             -config proxy.behindnat=true
-          sleep 20
+          echo "Waiting for OWASP ZAP to start on port 8080..."
+          for i in {1..30}; do
+            if curl -s -o /dev/null http://localhost:8080; then
+              echo "ZAP is ready!"
+              break
+            fi
+            sleep 2
+          done
 
       - name: Run Playwright E2E Tests Through ZAP Proxy
         env:
-          ZAP_PROXY: 'http://127.0.0.1:8080'
+          ZAP_PROXY: 'http://localhost:8080'
         run: npx playwright test
 
       - name: Trigger ZAP Active Scan & Export HTML Report
         run: |
-          curl -s "http://127.0.0"
+          ZAP_BASE="http://localhost:8080"
+          curl -s "${ZAP_BASE}/JSON/ascan/action/scan/?url=http://127.0.0.1:3000&recurse=true"
           sleep 30
-          curl -s "http://127.0.0" > zap-playwright-report.html
+          curl -s "${ZAP_BASE}/OTHER/core/other/htmlreport/" > zap-playwright-report.html
 
       - name: Upload ZAP HTML Report
         if: always()
