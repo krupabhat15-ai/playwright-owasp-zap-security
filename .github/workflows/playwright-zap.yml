@@ -1,0 +1,50 @@
+name: Playwright + OWASP ZAP Proxy Scan
+
+on: [push]
+
+jobs:
+  dast_proxy_scan:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js & Install Playwright
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install dependencies & Chromium
+        run: |
+          npm install
+          npx playwright install chromium
+
+      - name: Start Demo Web App
+        run: |
+          nohup node server.js &
+          sleep 3
+
+      - name: Start OWASP ZAP Daemon in Docker (Port 8080)
+        run: |
+          docker run -d --name zap --net=host ghcr.io/zaproxy/zaproxy:stable \
+            zap.sh -daemon -host 127.0.0.1 -port 8080 \
+            -config api.disablekey=true \
+            -config proxy.behindnat=true
+          sleep 15
+
+      - name: Run Playwright E2E Tests Through ZAP Proxy
+        env:
+          ZAP_PROXY: 'http://127.0.0.1:8080'
+        run: npx playwright test
+
+      - name: Trigger ZAP Active Scan & Export HTML Report
+        run: |
+          curl "http://127.0.0"
+          sleep 25
+          curl "http://127.0.0" > zap-playwright-report.html
+
+      - name: Upload ZAP HTML Report
+        uses: actions/upload-artifact@v4
+        with:
+          name: zap-playwright-report
+          path: zap-playwright-report.html
